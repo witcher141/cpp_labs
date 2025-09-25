@@ -2,7 +2,7 @@
 
 CC=gcc
 CFLAGS=-std=c17 -Wall -Werror -Wextra
-INCDIRS=-Iinclude -Iinclude/libs
+INCDIRS=-Iinclude -Iinclude
 EXECUTABLE=lab-02_cstrings
 
 INCS=$(wildcard include/*.h)

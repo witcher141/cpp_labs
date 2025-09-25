@@ -1,25 +1,27 @@
+#include "str.h"
+
 char *my_strcpy(char * restrict str_1, const char * restrict str_2) {
-    char *str_0 = str_1;
+    char *str = str_1;
     while (*str_2 != '\0') {
-        *str_0 = *str_2;
-        str_0++;
+        *str = *str_2;
+        str++;
         str_2++;
     }
-    *str_0 = '\0';
+    *str = '\0';
     return str_1;
 }
 char *my_strcat(char * restrict str_1, const char * restrict str_2) {
-    char *str_0 = str_1;
+    char *str = str_1;
     
-    while (*str_0 != '\0') {
-        str_0++;
+    while (*str != '\0') {
+        str++;
     }
     while (*str_2 != '\0') {
-        *str_0 = *str_2;
-        str_0++;
+        *str = *str_2;
+        str++;
         str_2++;
     }
-    *str_0 = '\0';
+    *str = '\0';
     
     return str_1;
 }
