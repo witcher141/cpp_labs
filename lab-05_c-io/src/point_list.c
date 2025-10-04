@@ -1,0 +1,107 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "point_list.h"
+
+void add_point(intrusive_list *list, int x, int y) {
+    point *p = malloc(sizeof(point));
+    p->x = x;
+    p->y = y;
+    add_node(list, &p->node);
+}
+
+void remove_point(intrusive_list *list, int x, int y) {
+    intrusive_node *cur = list->head.next;
+    while (cur != &list->head) {
+        point *p = container_of(cur, point, node);
+        cur = cur->next;
+        if (p->x == x && p->y == y) {
+            remove_node(list, &p->node);
+            free(p);
+        }
+    }
+}
+
+void remove_all_points(intrusive_list *list) {
+    intrusive_node *cur = list->head.next;
+    while (cur != &list->head) {
+        point *p = container_of(cur, point, node);
+        cur = cur->next;
+        remove_node(list, &p->node);
+        free(p);
+    }
+}
+
+void print_point(intrusive_node *node, void *fmt) {
+    point *p = container_of(node, point, node);
+    printf((char*)fmt, p->x, p->y);
+}
+
+void count_point(intrusive_node *node, void *cnt) {
+    (void)node;
+    int *c = cnt;
+    (*c)++;
+}
+
+void load_text(intrusive_list *list, const char *filename) {
+    FILE *f = fopen(filename, "r");
+    if (!f) return;
+    int x, y;
+    while (fscanf(f, "%d %d", &x, &y) == 2) {
+        add_point(list, x, y);
+    }
+    fclose(f);
+}
+
+void save_text(intrusive_list *list, const char *filename) {
+    FILE *f = fopen(filename, "w");
+    if (!f) return;
+    intrusive_node *cur = list->head.next;
+    while (cur != &list->head) {
+        point *p = container_of(cur, point, node);
+        fprintf(f, "%d %d\n", p->x, p->y);
+        cur = cur->next;
+    }
+    fclose(f);
+}
+
+static void write_3bytes(FILE *f, int value) {
+    unsigned char buf[3];
+    buf[0] = value & 0xFF;
+    buf[1] = (value >> 8) & 0xFF;
+    buf[2] = (value >> 16) & 0xFF;
+    fwrite(buf, 1, 3, f);
+}
+
+static int read_3bytes(FILE *f, int *value) {
+    unsigned char buf[3];
+    if (fread(buf, 1, 3, f) != 3) return 0;
+    *value = buf[0] | (buf[1] << 8) | (buf[2] << 16);
+    if (*value & (1 << 23)) {
+        *value |= ~((1 << 24) - 1);
+    }
+    return 1;
+}
+
+void save_bin(intrusive_list *list, const char *filename) {
+    FILE *f = fopen(filename, "wb");
+    if (!f) return;
+    intrusive_node *cur = list->head.next;
+    while (cur != &list->head) {
+        point *p = container_of(cur, point, node);
+        write_3bytes(f, p->x);
+        write_3bytes(f, p->y);
+        cur = cur->next;
+    }
+    fclose(f);
+}
+
+void load_bin(intrusive_list *list, const char *filename) {
+    FILE *f = fopen(filename, "rb");
+    if (!f) return;
+    int x, y;
+    while (read_3bytes(f, &x) && read_3bytes(f, &y)) {
+        add_point(list, x, y);
+    }
+    fclose(f);
+}
