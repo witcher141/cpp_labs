@@ -4,25 +4,47 @@
 #include "mergesort.h"
 
 static int int_cmp(const void *a, const void *b) {
-    int ia = *(const int*)a;
-    int ib = *(const int*)b;
-    if (ia < ib) return -1;
-    if (ia > ib) return 1;
-    return 0;
+    return *(const int*)a - *(const int*)b;
 }
 
 static int char_cmp(const void *a, const void *b) {
-    unsigned char ca = *(const unsigned char*)a;
-    unsigned char cb = *(const unsigned char*)b;
-    if (ca < cb) return -1;
-    if (ca > cb) return 1;
-    return 0;
+    return *(const unsigned char*)a - *(const unsigned char*)b;
 }
 
 static int str_cmp(const void *a, const void *b) {
     const char *const *sa = (const char *const *)a;
     const char *const *sb = (const char *const *)b;
     return strcmp(*sa, *sb);
+}
+
+static void print_int_array(int *arr, size_t n) {
+    for (size_t i = 0; i < n; i++) {
+        if (i > 0) {
+            printf(" ");
+        }
+        printf("%d", arr[i]);
+    }
+    printf("\n");
+}
+
+static void print_char_array(unsigned char *arr, size_t n) {
+    for (size_t i = 0; i < n; i++) {
+        if (i > 0) {
+            printf(" ");
+        }
+        printf("%c", arr[i]);
+    }
+    printf("\n");
+}
+
+static void print_str_array(char **arr, size_t n) {
+    for (size_t i = 0; i < n; i++) {
+        if (i > 0) {
+            printf(" ");
+        }
+        printf("%s", arr[i]);
+    }
+    printf("\n");
 }
 
 int main(int argc, char **argv) {
@@ -38,8 +60,13 @@ int main(int argc, char **argv) {
         int *arr = NULL;
         if (n > 0) {
             arr = malloc(n * sizeof(int));
-            if (!arr) { printf("Error: memory allocation failed.\n"); return 1; }
-            for (size_t i = 0; i < n; ++i) arr[i] = atoi(argv[2 + i]);
+            if (!arr) {
+                printf("Error: memory allocation failed.\n");
+                return 1;
+            }
+            for (size_t i = 0; i < n; i++) {
+                arr[i] = atoi(argv[2 + i]);
+            }
         }
 
         if (n > 0) {
@@ -50,20 +77,26 @@ int main(int argc, char **argv) {
             }
         }
 
-        if (n == 0) { printf("\n"); free(arr); return 0; }
-        for (size_t i = 0; i < n; ++i) {
-            if (i) printf(" ");
-            printf("%d", arr[i]);
+        if (n == 0) {
+            printf("\n");
+            free(arr);
+            return 0;
         }
-        printf("\n");
+
+        print_int_array(arr, n);
         free(arr);
 
     } else if (strcmp(type, "char") == 0) {
         unsigned char *arr = NULL;
         if (n > 0) {
             arr = malloc(n * sizeof(unsigned char));
-            if (!arr) { printf("Error: memory allocation failed.\n"); return 1; }
-            for (size_t i = 0; i < n; ++i) arr[i] = (unsigned char)argv[2 + i][0];
+            if (!arr) {
+                printf("Error: memory allocation failed.\n");
+                return 1;
+            }
+            for (size_t i = 0; i < n; i++) {
+                arr[i] = (unsigned char)argv[2 + i][0];
+            }
         }
 
         if (n > 0) {
@@ -74,20 +107,26 @@ int main(int argc, char **argv) {
             }
         }
 
-        if (n == 0) { printf("\n"); free(arr); return 0; }
-        for (size_t i = 0; i < n; ++i) {
-            if (i) printf(" ");
-            printf("%c", arr[i]);
+        if (n == 0) {
+            printf("\n");
+            free(arr);
+            return 0;
         }
-        printf("\n");
+
+        print_char_array(arr, n);
         free(arr);
 
     } else if (strcmp(type, "str") == 0) {
         char **arr = NULL;
         if (n > 0) {
             arr = malloc(n * sizeof(char *));
-            if (!arr) { printf("Error: memory allocation failed.\n"); return 1; }
-            for (size_t i = 0; i < n; ++i) arr[i] = argv[2 + i];
+            if (!arr) {
+                printf("Error: memory allocation failed.\n");
+                return 1;
+            }
+            for (size_t i = 0; i < n; i++) {
+                arr[i] = argv[2 + i];
+            }
         }
 
         if (n > 0) {
@@ -98,13 +137,15 @@ int main(int argc, char **argv) {
             }
         }
 
-        if (n == 0) { printf("\n"); free(arr); return 0; }
-        for (size_t i = 0; i < n; ++i) {
-            if (i) printf(" ");
-            printf("%s", arr[i]);
+        if (n == 0) {
+            printf("\n");
+            free(arr);
+            return 0;
         }
-        printf("\n");
+
+        print_str_array(arr, n);
         free(arr);
-    }   
+    }
+
     return 0;
 }
