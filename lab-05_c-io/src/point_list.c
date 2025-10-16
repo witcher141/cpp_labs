@@ -59,28 +59,32 @@ void save_text(intrusive_list *list, const char *filename) {
     intrusive_node *cur = list->head.next;
     while (cur != &list->head) {
         point *p = container_of(cur, point, node);
-        fprintf(f, "%d %d\n", p->x, p->y);
+        if (fprintf(f, "%d %d\n", p->x, p->y) < 0) {
+            fclose(f);
+            return;
+        }
         cur = cur->next;
     }
     fclose(f);
 }
 
-static void write_3bytes(FILE *f, int value) {
+static int write_3bytes(FILE *f, int value) {
     unsigned char buf[3];
     buf[0] = value & 0xFF;
     buf[1] = (value >> 8) & 0xFF;
     buf[2] = (value >> 16) & 0xFF;
-    fwrite(buf, 1, 3, f);
+    size_t written = fwrite(buf, 1, 3, f);
+    return (written == 3) ? 0 : -1;
 }
 
 static int read_3bytes(FILE *f, int *value) {
     unsigned char buf[3];
-    if (fread(buf, 1, 3, f) != 3) return 0;
+    if (fread(buf, 1, 3, f) != 3) return -1;
     *value = buf[0] | (buf[1] << 8) | (buf[2] << 16);
     if (*value & (1 << 23)) {
         *value |= ~((1 << 24) - 1);
     }
-    return 1;
+    return 0;
 }
 
 void save_bin(intrusive_list *list, const char *filename) {
@@ -89,10 +93,12 @@ void save_bin(intrusive_list *list, const char *filename) {
     intrusive_node *cur = list->head.next;
     while (cur != &list->head) {
         point *p = container_of(cur, point, node);
-        write_3bytes(f, p->x);
-        write_3bytes(f, p->y);
+        if (write_3bytes(f, p->x) || write_3bytes(f, p->y)) {
+            fclose(f);
+            return;
+        } 
         cur = cur->next;
-    }
+    } 
     fclose(f);
 }
 
