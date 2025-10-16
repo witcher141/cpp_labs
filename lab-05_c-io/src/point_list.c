@@ -3,14 +3,20 @@
 #include <string.h>
 #include "point_list.h"
 
+static int write_3bytes(FILE *f, int value);
+static int read_3bytes(FILE *f, int *value);
+
 void add_point(intrusive_list *list, int x, int y) {
+    if (!list) return;
     point *p = malloc(sizeof(point));
+    if (!p) return;
     p->x = x;
     p->y = y;
     add_node(list, &p->node);
 }
 
 void remove_point(intrusive_list *list, int x, int y) {
+    if (!list) return;
     intrusive_node *cur = list->head.next;
     while (cur != &list->head) {
         point *p = container_of(cur, point, node);
@@ -23,6 +29,7 @@ void remove_point(intrusive_list *list, int x, int y) {
 }
 
 void remove_all_points(intrusive_list *list) {
+    if (!list) return;
     intrusive_node *cur = list->head.next;
     while (cur != &list->head) {
         point *p = container_of(cur, point, node);
@@ -54,6 +61,7 @@ void load_text(intrusive_list *list, const char *filename) {
 }
 
 void save_text(intrusive_list *list, const char *filename) {
+    if (!list) return;
     FILE *f = fopen(filename, "w");
     if (!f) return;
     intrusive_node *cur = list->head.next;
@@ -88,6 +96,7 @@ static int read_3bytes(FILE *f, int *value) {
 }
 
 void save_bin(intrusive_list *list, const char *filename) {
+    if (!list) return;
     FILE *f = fopen(filename, "wb");
     if (!f) return;
     intrusive_node *cur = list->head.next;
@@ -103,10 +112,11 @@ void save_bin(intrusive_list *list, const char *filename) {
 }
 
 void load_bin(intrusive_list *list, const char *filename) {
+    if (!list) return;
     FILE *f = fopen(filename, "rb");
     if (!f) return;
     int x, y;
-    while (read_3bytes(f, &x) && read_3bytes(f, &y)) {
+    while (read_3bytes(f, &x) == 0 && read_3bytes(f, &y) == 0) {
         add_point(list, x, y);
     }
     fclose(f);
