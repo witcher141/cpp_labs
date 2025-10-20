@@ -1,5 +1,5 @@
-#ifndef POINT_LIST_H_
-#define POINT_LIST_H_
+#ifndef POINT_LIST_H
+#define POINT_LIST_H
 
 #include "clist.h"
 

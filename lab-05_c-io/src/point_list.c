@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <assert.h>
 #include "point_list.h"
 
 static int write_3bytes(FILE *f, int value);
@@ -63,14 +64,12 @@ void load_text(intrusive_list *list, const char *filename) {
 void save_text(intrusive_list *list, const char *filename) {
     if (!list) return;
     FILE *f = fopen(filename, "w");
-    if (!f) return;
+    assert(f && "Не удалось открыть файл для записи");
     intrusive_node *cur = list->head.next;
     while (cur != &list->head) {
         point *p = container_of(cur, point, node);
-        if (fprintf(f, "%d %d\n", p->x, p->y) < 0) {
-            fclose(f);
-            return;
-        }
+        int res = fprintf(f, "%d %d\n", p->x, p->y);
+        assert(res >= 0 && "Ошибка при записи в текстовый файл");
         cur = cur->next;
     }
     fclose(f);
@@ -98,14 +97,13 @@ static int read_3bytes(FILE *f, int *value) {
 void save_bin(intrusive_list *list, const char *filename) {
     if (!list) return;
     FILE *f = fopen(filename, "wb");
-    if (!f) return;
+    assert(f && "Не удалось открыть файл для записи");
     intrusive_node *cur = list->head.next;
     while (cur != &list->head) {
         point *p = container_of(cur, point, node);
-        if (write_3bytes(f, p->x) || write_3bytes(f, p->y)) {
-            fclose(f);
-            return;
-        } 
+        int res1 = write_3bytes(f, p->x);
+        int res2 = write_3bytes(f, p->y);
+        assert((res1 == 0 && res2 == 0) && "Ошибка при записи 3 байт в бинарный файл");
         cur = cur->next;
     } 
     fclose(f);
@@ -114,7 +112,7 @@ void save_bin(intrusive_list *list, const char *filename) {
 void load_bin(intrusive_list *list, const char *filename) {
     if (!list) return;
     FILE *f = fopen(filename, "rb");
-    if (!f) return;
+    assert(f && "Не удалось открыть бинарный файл для чтения");
     int x, y;
     while (read_3bytes(f, &x) == 0 && read_3bytes(f, &y) == 0) {
         add_point(list, x, y);

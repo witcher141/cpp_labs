@@ -1,5 +1,5 @@
-#ifndef CLIST_H_
-#define CLIST_H_
+#ifndef CLIST_H
+#define CLIST_H
 
 #include <stddef.h>
 
