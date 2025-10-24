@@ -13,7 +13,7 @@ int encode_symbol(char symbol) {
     return -1;
 }
 
-char decode_symbolh(int code) {
+char decode_symbol(int code) {
     if (code >= 0 && code <= 25) return 'A' + code;
     if (code == SPACE_CODE) return ' ';
     if (code == DOT_CODE) return '.';
