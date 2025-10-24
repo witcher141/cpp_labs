@@ -35,10 +35,19 @@ typedef struct {
     uint8_t r;
 } pixel_t;
 
+typedef struct {
+    void *buffer;
+    pixel_t **rows;
+    int rows_count;
+    int cols_count;
+} image_t;
 
 static inline int calc_padding(int width) {
     return (4 - (width * sizeof(pixel_t)) % 4) % 4;
 }
+
+int create_image(image_t *img, int rows, int cols);
+void destroy_image(image_t *img);
 
 void load_bmp(FILE *input, size_t offset,
               uint32_t width, uint32_t height, int padding,

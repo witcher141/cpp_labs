@@ -2,38 +2,35 @@
 #include <string.h>
 #include <stdio.h>
 #include "stego.h"
-
-static void *alloc_or_exit(size_t s) {
-    void *p = malloc(s);
-    if (!p) exit(1);
-    return p;
-}
-
-static void allocate_matrix(void **buffer, pixel_t ***matrix, int rows, int cols) {
-    *buffer = alloc_or_exit((size_t)rows * cols * sizeof(pixel_t));
-    *matrix = alloc_or_exit((size_t)rows * sizeof(pixel_t *));
-    for (int i = 0; i < rows; ++i) {
-        (*matrix)[i] = (pixel_t *)(*buffer) + (size_t)i * cols;
-    }
-}
+#include "bmp.h"
 
 int main(int argc, char **argv) {
-    if (argc < 2) return 1;
+    if (argc < 2) {
+        return 1;
+    }
 
     const char *cmd = argv[1];
 
     if (strcmp(cmd, "crop-rotate") == 0) {
-        if (argc != 8) return 1;
+        if (argc != 8) {
+            return 1;
+        }
     } else if (strcmp(cmd, "insert") == 0) {
-        if (argc != 6) return 1;
+        if (argc != 6) {
+            return 1;
+        }
     } else if (strcmp(cmd, "extract") == 0) {
-        if (argc != 5) return 1;
+        if (argc != 5) {
+            return 1;
+        }
     } else {
         return 1;
     }
 
     FILE *in_bmp = fopen(argv[2], "rb");
-    if (!in_bmp) return 1;
+    if (!in_bmp) {
+        return 1;
+    }
 
     bmp_file_header_t file_hdr;
     bmp_dib_header_t dib_hdr;
@@ -48,14 +45,22 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    uint32_t width = (uint32_t)dib_hdr.image_width;
-    uint32_t height = (uint32_t)dib_hdr.image_height;
+    int width = dib_hdr.image_width;
+    int height = dib_hdr.image_height;
     int padding = calc_padding(width);
 
-    void *pixel_buffer = NULL;
-    pixel_t **pixels = NULL;
-    allocate_matrix(&pixel_buffer, &pixels, (int)height, (int)width);
-    load_bmp(in_bmp, file_hdr.pixel_array_offset, width, height, padding, pixels);
+    image_t img;
+    img.buffer = NULL;
+    img.rows = NULL;
+    img.rows_count = 0;
+    img.cols_count = 0;
+
+    if (create_image(&img, height, width) != 0) {
+        fclose(in_bmp);
+        return 1;
+    }
+
+    load_bmp(in_bmp, file_hdr.pixel_array_offset, (uint32_t)width, (uint32_t)height, padding, img.rows);
 
     if (strcmp(cmd, "crop-rotate") == 0) {
         const char *out_name = argv[3];
@@ -65,46 +70,61 @@ int main(int argc, char **argv) {
         int h = atoi(argv[7]);
 
         if (w <= 0 || h <= 0) {
+            destroy_image(&img);
             fclose(in_bmp);
-            free(pixel_buffer);
-            free(pixels);
             return 1;
         }
-        if (x < 0 || y < 0 || x + w > (int)width || y + h > (int)height) {
+        if (x < 0 || y < 0 || x + w > width || y + h > height) {
+            destroy_image(&img);
             fclose(in_bmp);
-            free(pixel_buffer);
-            free(pixels);
             return 1;
         }
 
-        void *crop_buf = NULL;
-        pixel_t **crop_matrix = NULL;
-        allocate_matrix(&crop_buf, &crop_matrix, h, w);
+        image_t crop_img;
+        crop_img.buffer = NULL;
+        crop_img.rows = NULL;
+        crop_img.rows_count = 0;
+        crop_img.cols_count = 0;
 
-        crop(pixels, x, y, w, h, crop_matrix);
+        if (create_image(&crop_img, h, w) != 0) {
+            destroy_image(&img);
+            fclose(in_bmp);
+            return 1;
+        }
 
-        void *rot_buf = NULL;
-        pixel_t **rot_matrix = NULL;
-        allocate_matrix(&rot_buf, &rot_matrix, w, h);
+        crop(img.rows, x, y, w, h, crop_img.rows);
 
-        rotate(crop_matrix, w, h, rot_matrix);
+        image_t rot_img;
+        rot_img.buffer = NULL;
+        rot_img.rows = NULL;
+        rot_img.rows_count = 0;
+        rot_img.cols_count = 0;
+
+        if (create_image(&rot_img, w, h) != 0) {
+            destroy_image(&crop_img);
+            destroy_image(&img);
+            fclose(in_bmp);
+            return 1;
+        }
+
+        rotate(crop_img.rows, w, h, rot_img.rows);
 
         FILE *out_bmp = fopen(out_name, "wb");
         if (!out_bmp) {
-            free(crop_buf); free(crop_matrix);
-            free(rot_buf); free(rot_matrix);
+            destroy_image(&rot_img);
+            destroy_image(&crop_img);
+            destroy_image(&img);
             fclose(in_bmp);
-            free(pixel_buffer); free(pixels);
             return 1;
         }
-        save_bmp(h, w, out_bmp, rot_matrix, file_hdr, dib_hdr);
+
+        save_bmp(h, w, out_bmp, rot_img.rows, file_hdr, dib_hdr);
         fclose(out_bmp);
 
-        free(crop_buf); free(crop_matrix);
-        free(rot_buf); free(rot_matrix);
+        destroy_image(&rot_img);
+        destroy_image(&crop_img);
     }
     else if (strcmp(cmd, "insert") == 0) {
-
         const char *out_name = argv[3];
         const char *key_name = argv[4];
         const char *msg_name = argv[5];
@@ -112,43 +132,35 @@ int main(int argc, char **argv) {
         FILE *key = fopen(key_name, "r");
         FILE *msg = fopen(msg_name, "r");
         if (!key || !msg) {
-            if (key) fclose(key);
-            if (msg) fclose(msg);
+            if (key) {
+                fclose(key);
+            }
+            if (msg) {
+                fclose(msg);
+            }
+            destroy_image(&img);
             fclose(in_bmp);
-            free(pixel_buffer); free(pixels);
             return 1;
         }
 
-        int ch;
-        while ((ch = fgetc(msg)) != EOF) {
-            char sym = (char)ch;
-            int code = make_hash(sym);
-            if (code < 0) break;
-
-            for (int b = 0; b < 5; ++b) {
-                int px_x, px_y;
-                char channel;
-                if (fscanf(key, "%d %d %c", &px_x, &px_y, &channel) != 3) {
-                    goto insert_done;
-                }
-                if (px_x < 0 || px_x >= (int)width || px_y < 0 || px_y >= (int)height) {
-                    continue;
-                }
-                int bit = (code >> b) & 1;
-                insert_bit(bit, channel, &pixels[px_y][px_x]);
-            }
+        if (stego_insert_from_files(key, msg, &img) != 0) {
+            fclose(key);
+            fclose(msg);
+            destroy_image(&img);
+            fclose(in_bmp);
+            return 1;
         }
-    insert_done:
+
         fclose(key);
         fclose(msg);
 
         FILE *out_bmp = fopen(out_name, "wb");
         if (!out_bmp) {
+            destroy_image(&img);
             fclose(in_bmp);
-            free(pixel_buffer); free(pixels);
             return 1;
         }
-        save_bmp((int)width, (int)height, out_bmp, pixels, file_hdr, dib_hdr);
+        save_bmp(img.cols_count, img.rows_count, out_bmp, img.rows, file_hdr, dib_hdr);
         fclose(out_bmp);
     }
     else if (strcmp(cmd, "extract") == 0) {
@@ -158,29 +170,23 @@ int main(int argc, char **argv) {
         FILE *key = fopen(key_name, "r");
         FILE *out_msg = fopen(out_name, "w");
         if (!key || !out_msg) {
-            if (key) fclose(key);
-            if (out_msg) fclose(out_msg);
+            if (key) {
+                fclose(key);
+            }
+            if (out_msg) {
+                fclose(out_msg);
+            }
+            destroy_image(&img);
             fclose(in_bmp);
-            free(pixel_buffer); free(pixels);
             return 1;
         }
 
-        int px_x, px_y;
-        char channel;
-        int bit_index = 0;
-        int code = 0;
-        while (fscanf(key, "%d %d %c", &px_x, &px_y, &channel) == 3) {
-            if (px_x < 0 || px_x >= (int)width || px_y < 0 || px_y >= (int)height) {
-                continue;
-            }
-            int bit = extract_bit(channel, pixels[px_y][px_x]);
-            code |= (bit << (bit_index % 5));
-            bit_index++;
-            if (bit_index % 5 == 0) {
-                char sym = symbol_by_hash(code);
-                fputc(sym, out_msg);
-                code = 0;
-            }
+        if (stego_extract_to_file(key, out_msg, &img) != 0) {
+            fclose(key);
+            fclose(out_msg);
+            destroy_image(&img);
+            fclose(in_bmp);
+            return 1;
         }
 
         fputc('\n', out_msg);
@@ -189,8 +195,7 @@ int main(int argc, char **argv) {
         fclose(out_msg);
     }
 
+    destroy_image(&img);
     fclose(in_bmp);
-    free(pixel_buffer);
-    free(pixels);
     return 0;
 }

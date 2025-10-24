@@ -1,7 +1,40 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <string.h>
 #include "bmp.h"
+
+int create_image(image_t *img, int rows, int cols) {
+    if (!img || rows <= 0 || cols <= 0) return -1;
+    img->buffer = malloc((size_t)rows * cols * sizeof(pixel_t));
+    if (!img->buffer) return -1;
+    img->rows = malloc((size_t)rows * sizeof(pixel_t *));
+    if (!img->rows) {
+        free(img->buffer);
+        img->buffer = NULL;
+        return -1;
+    }
+    img->rows_count = rows;
+    img->cols_count = cols;
+    for (int i = 0; i < rows; ++i) {
+        img->rows[i] = (pixel_t *)img->buffer + (size_t)i * cols;
+    }
+    return 0;
+}
+
+void destroy_image(image_t *img) {
+    if (!img) return;
+    if (img->rows) {
+        free(img->rows);
+        img->rows = NULL;
+    }
+    if (img->buffer) {
+        free(img->buffer);
+        img->buffer = NULL;
+    }
+    img->rows_count = 0;
+    img->cols_count = 0;
+}
 
 void load_bmp(FILE *input, size_t offset,
               uint32_t width, uint32_t height, int padding,
