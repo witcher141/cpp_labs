@@ -2,18 +2,23 @@
 #define _MY_VECTOR_H_INCLUDED
 
 #include <cstddef>
+#include <stdexcept>
 
 class MyVector {
 public:
     MyVector();
-    MyVector(std::size_t init_capacity);
+
+    explicit MyVector(std::size_t init_capacity);
+    MyVector(const MyVector& other);
+    MyVector& operator=(const MyVector& other);
+
     ~MyVector();
 
     void set(std::size_t index, int value);
-    int get(std::size_t index);
+    int get(std::size_t index) const;
 
-    std::size_t size();
-    std::size_t capacity();
+    std::size_t size() const;
+    std::size_t capacity() const;
 
     void reserve(std::size_t new_capacity);
     void resize(std::size_t new_size);
