@@ -1,17 +1,17 @@
 #include "my_vector.hpp"
 
-MyVector::MyVector() {
-    _data = new int[2];
-    _capacity = 2;
-    _size = 0;
+#include <algorithm>
+
+MyVector::MyVector() : MyVector(2) {
 }
 
-MyVector::MyVector(const MyVector &vector) {
-    _size = vector._size;
-    _capacity = vector._capacity;
-    _data = new int[_capacity];
-    for (std::size_t i = 0; i < _size; i++)
-        _data[i] = vector._data[i];
+MyVector::MyVector(std::size_t init_capacity)
+    : _size(0), _capacity(init_capacity), _data(new int[init_capacity]) {
+}
+
+MyVector::MyVector(const MyVector& other)
+    : _size(other._size), _capacity(other._capacity), _data(new int[other._capacity]) {
+    std::copy(other._data, other._data + _size, _data);
 }
 
 MyVector& MyVector::operator=(const MyVector& other) {
@@ -20,8 +20,7 @@ MyVector& MyVector::operator=(const MyVector& other) {
         return *this;
 
     int* new_data = new int[other._capacity];
-    for (std::size_t i = 0; i < other._size; ++i)
-        new_data[i] = other._data[i];
+    std::copy(other._data, other._data + other._size, new_data);
 
     delete[] _data;
     _data = new_data;
@@ -29,12 +28,6 @@ MyVector& MyVector::operator=(const MyVector& other) {
     _capacity = other._capacity;
 
     return *this;
-}
-
-MyVector::MyVector(std::size_t init_capacity) {
-    _data = new int[init_capacity];
-    _capacity = init_capacity;
-    _size = 0;
 }
 
 MyVector::~MyVector() {
@@ -68,55 +61,35 @@ void MyVector::reserve(std::size_t new_capacity) {
     if (new_capacity <= _capacity)
         return;
 
-    int *t = new int[new_capacity];
-
-    for (size_t i = 0; i < _size; i++)
-        t[i] = _data[i];
+    int* new_data = new int[new_capacity];
+    std::copy(_data, _data + _size, new_data);
 
     delete[] _data;
-    _data = t;
+    _data = new_data;;
     _capacity = new_capacity;
 }
 
 void MyVector::resize(std::size_t new_size) {
 
-    if (new_size <= _capacity) {
-        if (new_size > _size) {
-            for (std::size_t i = _size; i < new_size; ++i)
-                _data[i] = 0;
-        }
-        _size = new_size;
-        return;
+    if (new_size > _capacity) {
+        std::size_t new_capacity = std::max(new_size, _capacity * 2);
+        reserve(new_capacity);
     }
 
-    std::size_t new_capacity = (_capacity * 2 > new_size) ? _capacity * 2 : new_size;
+    if (new_size > _size) {
+        std::fill(_data + _size, _data + new_size, 0);
+    }
 
-    int *t = new int[new_capacity];
-    for (std::size_t i = 0; i < _size; ++i)
-        t[i] = _data[i];
-    for (std::size_t i = _size; i < new_size; ++i)
-        t[i] = 0;
-
-    delete[] _data;
-    _data = t;
-    _capacity = new_capacity;
     _size = new_size;
 }
 
 void MyVector::push_back(int value) {
     if (_size == _capacity) {
-        int *t = new int[_capacity * 2];
-
-        for (size_t i = 0; i < _size; i++)
-            t[i] = _data[i];
-
-        delete[] _data;
-        _data = t;
-        _capacity *= 2;
+        reserve(_capacity == 0 ? 1 : _capacity * 2);
     }
 
     _data[_size] = value;
-    _size++;
+    ++_size;
 }
 
 void MyVector::insert(std::size_t index, int value) {
