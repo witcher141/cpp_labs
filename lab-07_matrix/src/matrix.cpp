@@ -1,51 +1,67 @@
+#include <algorithm>
+#include <cstring>
 #include <iostream>
 #include "matrix.h"
 
 Matrix::Matrix(size_t r, size_t c) {
     _rows = r;
     _cols = c;
-    _data = new int *[_rows];
-    for (size_t i = 0; i < _rows; i++)
-        _data[i] = new int[_cols];
 
-    for (size_t i = 0; i < _rows; i++)
-        for (size_t j = 0; j < _cols; j++)
-            _data[i][j] = 0;
+    if (_rows == 0) {
+        _data = nullptr;
+        return;
+    }
+    _data = new int*[_rows];
+    for (size_t i = 0; i < _rows; ++i) {
+        _data[i] = new int[_cols];
+        std::memset(_data[i], 0, _cols * sizeof(int));
+    }
 }
 
 Matrix::Matrix(const Matrix &matrix) {
     _rows = matrix._rows;
     _cols = matrix._cols;
-    _data = new int *[_rows];
-    for (size_t i = 0; i < _rows; i++)
+    if (_rows == 0) {
+        _data = nullptr;
+        return;
+    }
+    _data = new int*[_rows];
+    for (size_t i = 0; i < _rows; ++i) {
         _data[i] = new int[_cols];
-    for (size_t i = 0; i < _rows; i++)
-        for (size_t j = 0; j < _cols; j++)
-            _data[i][j] = matrix._data[i][j];
+        std::copy(matrix._data[i], matrix._data[i] + _cols, _data[i]);
+    }
 }
 
 void Matrix::DeleteMatrix() {
-    for (size_t i = 0; i < _rows; i++)
+    if (_data == nullptr) {
+        return;
+    }
+    for (size_t i = 0; i < _rows; ++i) {
         delete[] _data[i];
-    delete[]_data;
+    }
+    delete[] _data;
 }
 
 Matrix::~Matrix() {
     DeleteMatrix();
 }
 
-Matrix &Matrix::operator=(const Matrix &matrix) {
-    if (this == &matrix)
+Matrix& Matrix::operator=(const Matrix& matrix) {
+    if (this == &matrix) {
         return *this;
+    }
     DeleteMatrix();
     _rows = matrix._rows;
     _cols = matrix._cols;
-    _data = new int *[_rows];
-    for (size_t i = 0; i < _rows; i++)
+    if (_rows == 0) {
+        _data = nullptr;
+        return *this;
+    }
+    _data = new int*[_rows];
+    for (size_t i = 0; i < _rows; ++i) {
         _data[i] = new int[_cols];
-    for (size_t i = 0; i < _rows; i++)
-        for (size_t j = 0; j < _cols; j++)
-            _data[i][j] = matrix._data[i][j];
+        std::copy(matrix._data[i], matrix._data[i] + _cols, _data[i]);
+    }
 
     return *this;
 }
@@ -59,23 +75,14 @@ size_t Matrix::get_cols() const {
 }
 
 void Matrix::set(size_t i, size_t j, int val) {
-    if (i >= _rows || j >= _cols)
-        throw std::runtime_error("Invalid indices ");
-
     _data[i][j] = val;
 }
 
 int Matrix::get(size_t i, size_t j) const {
-    if (i >= _rows || j >= _cols)
-        throw std::runtime_error("Invalid indices ");
-
     return _data[i][j];
 }
 
 Matrix Matrix::operator+(const Matrix &m) const {
-    if (_rows != m._rows || _cols != m._cols)
-        throw std::runtime_error("Invalid sizes");
-
     Matrix tmp(_rows, _cols);
 
     for (size_t i = 0; i < _rows; i++)
@@ -86,9 +93,6 @@ Matrix Matrix::operator+(const Matrix &m) const {
 }
 
 Matrix Matrix::operator-(const Matrix &m) const {
-    if (_rows != m._rows || _cols != m._cols)
-        throw std::runtime_error("Invalid sizes");
-
     Matrix tmp = Matrix(_rows, _cols);
 
     for (size_t i = 0; i < _rows; i++)
@@ -99,9 +103,6 @@ Matrix Matrix::operator-(const Matrix &m) const {
 }
 
 Matrix Matrix::operator*(const Matrix &m) const {
-    if (_cols != m._rows)
-        throw std::runtime_error("Invalid sizes");
-
     Matrix tmp = Matrix(_rows, m._cols);
 
     for (size_t i = 0; i < _rows; i++)
