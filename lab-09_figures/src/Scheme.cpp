@@ -1,11 +1,13 @@
 #include "Scheme.hpp"
 
-Scheme::Scheme(int capacity) {
-    if(capacity < 0)
-        throw std::runtime_error("Invalid capacity of scheme");
-    figures_ = new Figure *[capacity];
-    figures_count_ = 0;
-    capacity_ = capacity;
+Scheme::Scheme(int capacity) : figures_count_(0), capacity_(capacity), figures_(nullptr) {
+    if (capacity_ < 0) {
+        capacity_ = 0;
+    }
+    figures_ = new Figure*[capacity_];
+    for (int i = 0; i < capacity_; ++i) {
+        figures_[i] = nullptr;
+    }
 }
 
 Scheme::~Scheme() {
@@ -14,38 +16,42 @@ Scheme::~Scheme() {
     delete [] figures_;
 }
 
-void Scheme::push_back_figure(Figure *fg) {
-    if(fg == nullptr)
-        throw std::runtime_error("Invalid figure pointer");
-    if (figures_count_ == capacity_)
-        throw std::runtime_error("Invalid indices ");
+int Scheme::find_index_by_id(int id) const {
     for (int i = 0; i < figures_count_; ++i) {
-        if (figures_[i]->get_id() == fg->get_id())
-            throw std::runtime_error("Duplicate id");
-    }
-    figures_[figures_count_++] = fg;
-}
-
-
-void Scheme::remove_figure(int id) {
-    int index = -1;
-    for ( int i = 0; i < figures_count_; ++i){
-        if (figures_[i]->get_id() == id){
-            index = i;
-            break;
+        if (figures_[i]->get_id() == id) {
+            return i;
         }
     }
+    return -1;
+}
+
+void Scheme::push_back_figure(Figure *fg) {
+    if (fg == nullptr) {
+        return;
+    }
+    if (figures_count_ >= capacity_) {
+        return;
+    }
+    if (find_index_by_id(fg->get_id()) != -1) {
+        return;
+    }
+    figures_[figures_count_] = fg;
+    ++figures_count_;
+}
+
+void Scheme::remove_figure(int id) {
+    int index = find_index_by_id(id);
     if (index == -1) {
-        throw std::runtime_error("Invalid id");
+        return;
     }
     delete figures_[index];
 
-    for ( int i = index + 1; i < figures_count_; ++i){
-        figures_[i - 1] = figures_[i];
+    for (int i = index; i < figures_count_ - 1; ++i) {
+        figures_[i] = figures_[i + 1];
     }
-    
-    figures_[figures_count_ - 1] = nullptr;
+
     --figures_count_;
+    figures_[figures_count_] = nullptr;
 }
 
 void Scheme::print_all_figures() const {
@@ -55,13 +61,12 @@ void Scheme::print_all_figures() const {
 }
 
 void Scheme::zoom_figure(int id, int factor) {
-    for (int i = 0; i < figures_count_; i++) {
-        if (id == figures_[i]->get_id()) {
-            figures_[i]->zoom(factor);
-            return;
-        }
+    int index = find_index_by_id(id);
+    if (index == -1) {
+        return;
     }
-    throw std::runtime_error("Invalid id");
+
+    figures_[index]->zoom(factor);
 }
 
 Figure *Scheme::is_inside_figure(int x, int y) {
@@ -73,11 +78,9 @@ Figure *Scheme::is_inside_figure(int x, int y) {
 }
 
 void Scheme::move(int id, int new_x, int new_y) {
-    for (int i = 0; i < figures_count_; i++) {
-        if (id == figures_[i]->get_id()) {
-            figures_[i]->move(new_x, new_y);
-            return;
-        }
+    int index = find_index_by_id(id);
+    if (index == -1) {
+        return;
     }
-    throw std::runtime_error("Invalid id");
+    figures_[index]->move(new_x, new_y);
 }

@@ -2,11 +2,14 @@
 #include <stdexcept>
 #include "Rectangle.hpp"
 
-Rectangle::Rectangle(int id, int x, int y, int width, int height) : Figure(id, x, y) {
-    if (width < 0 || height < 0)
-        throw std::runtime_error("Invalid sizes of rectangle");
-    width_ = width;
-    height_ = height;
+Rectangle::Rectangle(int id, int x, int y, int width, int height)
+    : Figure(id, x, y), width_(width), height_(height) {
+    if (width_ < 0) {
+        width_ = 0;
+    }
+    if (height_ < 0) {
+        height_ = 0;
+    }
 }
 
 void Rectangle::print() const {

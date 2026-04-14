@@ -3,16 +3,19 @@
 #include <stdexcept>
 #include "Circle.hpp"
 
-Circle::Circle(int id, int x, int y, int radius, const char *label) : Figure(id, x, y) {
-    if (radius < 0)
-        throw std::runtime_error("Invalid radius size");
-    if (label != nullptr) {
-        label_ = new char[strlen(label) + 1];
-        strcpy(label_, label);
-    } else {
-        throw std::runtime_error("Invalid label pointer");
+Circle::Circle(int id, int x, int y, int radius, const char* label)
+    : Figure(id, x, y), radius_(radius), label_(nullptr) {
+    if (radius_ < 0) {
+        radius_ = 0;
     }
-    radius_ = radius;
+    if (label == nullptr) {
+        label_ = new char[1];
+        label_[0] = '\0';
+        return;
+    }
+    size_t len = std::strlen(label);
+    label_ = new char[len + 1];
+    std::strcpy(label_, label);
 }
 
 Circle::~Circle() {
@@ -28,7 +31,7 @@ bool Circle::is_inside(int x, int y) const {
 }
 
 void Circle::zoom(int factor) {
-    if(factor <= 0)
-        throw std::runtime_error("Invalid factor");
+    if (factor <= 0)
+        return;
     radius_ *= factor;
 }
