@@ -1,4 +1,5 @@
 #include <cstring>
+#include <ios>
 #include "employees.h"
 #include "bin_manip.h"
 
@@ -18,6 +19,16 @@ namespace employee {
             return result;
         }
 
+        Employee* create_employee_by_type(std::int32_t type) {
+        if (type == Developer::TYPE) {
+            return new Developer();
+        }
+        if (type == SalesManager::TYPE) {
+            return new SalesManager();
+        }
+        return nullptr;
+    }
+    
     }
 
     Employee::Employee() : _name(copy_c_str("")), _base_salary(0) {}
@@ -46,6 +57,39 @@ namespace employee {
         _name = new_name;
     }
 
+    void Employee::write_common_text(std::ostream& out) const {
+        out << "Name: " << _name << '\n';
+        out << "Base Salary: " << _base_salary << '\n';
+    }
+
+    void Employee::read_common_text(std::istream& in) {
+        char name[101];
+        in >> name >> _base_salary;
+        if (!in) {
+            return;
+        }
+        set_name(name);
+    }
+
+    void Employee::write_common_binary(std::ostream& out) const {
+        out << binio::write_c_str(_name);
+        out << binio::write_le_int32(_base_salary);
+    }
+
+    void Employee::read_common_binary(std::istream& in) {
+        char name[101];
+        std::int32_t base_salary = 0;
+
+        in >> binio::read_c_str(name, sizeof(name));
+        in >> binio::read_le_int32(base_salary);
+        if (!in) {
+            return;
+        }
+
+        set_name(name);
+        _base_salary = base_salary;
+    }
+
     Developer::Developer() : Employee(), _has_bonus(false) {}
 
     Developer::Developer(const char* name, std::int32_t base_salary, bool has_bonus)
@@ -55,50 +99,47 @@ namespace employee {
         return _base_salary + (_has_bonus ? 1000 : 0);
     }
 
-    void Developer::print_text(std::ostream& out) const {
+    void Developer::write_text(std::ostream& out) const {
         out << "Developer\n";
-        out << "Name: " << _name << '\n';
-        out << "Base Salary: " << _base_salary << '\n';
+        write_common_text(out);
         out << "Has bonus: " << (_has_bonus ? '+' : '-') << '\n';
     }
 
     void Developer::read_text(std::istream& in) {
-        char name[101];
-        std::int32_t base_salary = 0;
         std::int32_t has_bonus = 0;
 
-        in >> name >> base_salary >> has_bonus;
+        read_common_text(in);
         if (!in) {
             return;
         }
+
+        in >> has_bonus;
+        if (!in) {
+            return;
+        }
+
         if (has_bonus != 0 && has_bonus != 1) {
             in.setstate(std::ios::failbit);
             return;
         }
 
-        set_name(name);
-        _base_salary = base_salary;
         _has_bonus = (has_bonus == 1);
     }
 
     void Developer::write_binary(std::ostream& out) const {
-        out << write_le_int32(1);
-        out << write_c_str(_name);
-        out << write_le_int32(_base_salary);
-        out << write_bool(_has_bonus);
+        out << binio::write_le_int32(TYPE);
+        write_common_binary(out);
+        out << binio::write_bool(_has_bonus);
     }
 
     void Developer::read_binary(std::istream& in) {
-        char name[101];
-        in >> read_c_str(name, sizeof(name));
-        in >> read_le_int32(_base_salary);
-        in >> read_bool(_has_bonus);
+        read_common_binary(in);
         if (!in) {
             return;
         }
-        set_name(name);
+        in >> binio::read_bool(_has_bonus);
     }
-
+    
     SalesManager::SalesManager() : Employee(), _sold_nm(0), _price(0) {}
 
     SalesManager::SalesManager(const char* name, std::int32_t base_salary, std::int32_t sold_nm, std::int32_t price)
@@ -108,67 +149,59 @@ namespace employee {
         return _base_salary + _sold_nm * _price / 100;
     }
 
-    void SalesManager::print_text(std::ostream& out) const {
+    void SalesManager::write_text(std::ostream& out) const {
         out << "Sales Manager\n";
-        out << "Name: " << _name << '\n';
-        out << "Base Salary: " << _base_salary << '\n';
+        write_common_text(out);
         out << "Sold items: " << _sold_nm << '\n';
         out << "Item price: " << _price << '\n';
     }
 
     void SalesManager::read_text(std::istream& in) {
-        char name[101];
-        std::int32_t base_salary = 0;
-        std::int32_t sold_nm = 0;
-        std::int32_t price = 0;
-
-        in >> name >> base_salary >> sold_nm >> price;
+        read_common_text(in);
         if (!in) {
             return;
         }
 
-        set_name(name);
-        _base_salary = base_salary;
-        _sold_nm = sold_nm;
-        _price = price;
+        in >> _sold_nm >> _price;
     }
 
     void SalesManager::write_binary(std::ostream& out) const {
-        out << write_le_int32(2);
-        out << write_c_str(_name);
-        out << write_le_int32(_base_salary);
-        out << write_le_int32(_sold_nm);
-        out << write_le_int32(_price);
+        out << binio::write_le_int32(TYPE);
+        write_common_binary(out);
+        out << binio::write_le_int32(_sold_nm);
+        out << binio::write_le_int32(_price);
     }
 
     void SalesManager::read_binary(std::istream& in) {
-        char name[101];
-        in >> read_c_str(name, sizeof(name));
-        in >> read_le_int32(_base_salary);
-        in >> read_le_int32(_sold_nm);
-        in >> read_le_int32(_price);
+        read_common_binary(in);
         if (!in) {
             return;
         }
-        set_name(name);
+
+        in >> binio::read_le_int32(_sold_nm);
+        in >> binio::read_le_int32(_price);
     }
 
     EmployeeArray::EmployeeArray() = default;
-
     EmployeeArray::~EmployeeArray() {
-        for (Employee* e : _employees) {
-            delete e;
-        }
+        clear();
     }
 
     void EmployeeArray::add(Employee* e) {
         _employees.push_back(e);
     }
 
+    void EmployeeArray::clear() {
+        for (std::size_t i = 0; i < _employees.size(); ++i) {
+            delete _employees[i];
+        }
+        _employees.clear();
+    }
+
     std::int32_t EmployeeArray::total_salary() const {
         std::int32_t total = 0;
-        for (const Employee* e : _employees) {
-            total += e->salary();
+        for (std::size_t i = 0; i < _employees.size(); ++i) {
+            total += _employees[i]->salary();
         }
         return total;
     }
@@ -178,7 +211,7 @@ namespace employee {
     }
 
     std::ostream& operator<<(std::ostream& out, const Employee& employee) {
-        employee.print_text(out);
+        employee.write_text(out);
         return out;
     }
 
@@ -205,46 +238,69 @@ namespace employee {
         return out;
     }
 
+    std::istream& operator>>(std::istream& in, EmployeeArray& array) {
+        std::int32_t count = 0;
+        in >> count;
+        if (!in || count < 0) {
+            in.setstate(std::ios::failbit);
+            return in;
+        }
+
+        for (std::int32_t i = 0; i < count; ++i) {
+            std::int32_t type = 0;
+            in >> type;
+            if (!in) {
+                return in;
+            }
+            Employee* employee = create_employee_by_type(type);
+            if (employee == nullptr) {
+                in.setstate(std::ios::failbit);
+                return in;
+            }
+            in >> *employee;
+            if (!in) {
+                delete employee;
+                return in;
+            }
+            array.add(employee);
+        }
+        return in;
+    }
+
     std::ofstream& operator<<(std::ofstream& out, const EmployeeArray& array) {
-        out << write_le_int32(static_cast<std::int32_t>(array._employees.size()));
-        for (const Employee* e : array._employees) {
-            out << *e;
+        out << binio::write_le_int32(static_cast<std::int32_t>(array._employees.size()));
+        for (std::size_t i = 0; i < array._employees.size(); ++i) {
+            out << *array._employees[i];
         }
         return out;
     }
 
     std::ifstream& operator>>(std::ifstream& in, EmployeeArray& array) {
         std::int32_t count = 0;
-        in >> read_le_int32(count);
+        in >> binio::read_le_int32(count);
         if (!in) {
             return in;
         }
 
         for (std::int32_t i = 0; i < count; ++i) {
             std::int32_t type = 0;
-            in >> read_le_int32(type);
+            in >> binio::read_le_int32(type);
             if (!in) {
                 return in;
             }
 
-            Employee* e = nullptr;
-            if (type == 1) {
-                e = new Developer();
-            } else if (type == 2) {
-                e = new SalesManager();
-            } else {
+            Employee* employee = create_employee_by_type(type);
+            if (employee == nullptr) {
                 in.setstate(std::ios::failbit);
                 return in;
             }
-
-            in >> *e;
+            in >> *employee;
             if (!in) {
-                delete e;
+                delete employee;
                 return in;
             }
-            array.add(e);
+            array.add(employee);
         }
-
         return in;
     }
 }

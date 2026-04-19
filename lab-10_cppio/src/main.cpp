@@ -5,27 +5,33 @@
 
 namespace {
 
+    employee::Employee* create_employee_by_type(std::int32_t type) {
+        if (type == employee::Developer::TYPE) {
+            return new employee::Developer();
+        }
+        if (type == employee::SalesManager::TYPE) {
+            return new employee::SalesManager();
+        }
+        return nullptr;
+    }
+
     void do_add(employee::EmployeeArray& employees) {
-        int type = 0;
+        std::int32_t type = 0;
         std::cin >> type;
 
-        employee::Employee* e = nullptr;
-        if (type == 1) {
-            e = new employee::Developer();
-        } else if (type == 2) {
-            e = new employee::SalesManager();
-        } else {
+        employee::Employee* employee = create_employee_by_type(type);
+        if (employee == nullptr) {
             std::cin.setstate(std::ios::failbit);
             return;
         }
 
-        std::cin >> *e;
+        std::cin >> *employee;
         if (!std::cin) {
-            delete e;
+            delete employee;
             return;
         }
 
-        employees.add(e);
+        employees.add(employee);
     }
 
     void do_list(const employee::EmployeeArray& employees) {

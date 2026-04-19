@@ -30,8 +30,13 @@ namespace employee {
         std::int32_t _base_salary;
 
         void set_name(const char* name);
+        
+        void write_common_text(std::ostream& out) const;
+        void read_common_text(std::istream& in);
+        void write_common_binary(std::ostream& out) const;
+        void read_common_binary(std::istream& in);
 
-        virtual void print_text(std::ostream& out) const = 0;
+        virtual void write_text(std::ostream& out) const = 0;
         virtual void read_text(std::istream& in) = 0;
         virtual void write_binary(std::ostream& out) const = 0;
         virtual void read_binary(std::istream& in) = 0;
@@ -39,13 +44,14 @@ namespace employee {
 
     class Developer : public Employee {
     public:
+        static const std::int32_t TYPE = 1;
         Developer();
         Developer(const char* name, std::int32_t base_salary, bool has_bonus);
 
         std::int32_t salary() const override;
 
     protected:
-        void print_text(std::ostream& out) const override;
+        void write_text(std::ostream& out) const override;
         void read_text(std::istream& in) override;
         void write_binary(std::ostream& out) const override;
         void read_binary(std::istream& in) override;
@@ -56,13 +62,15 @@ namespace employee {
 
     class SalesManager : public Employee {
     public:
+        static const std::int32_t TYPE = 2;
+
         SalesManager();
         SalesManager(const char* name, std::int32_t base_salary, std::int32_t sold_nm, std::int32_t price);
 
         std::int32_t salary() const override;
 
     protected:
-        void print_text(std::ostream& out) const override;
+        void write_text(std::ostream& out) const override;
         void read_text(std::istream& in) override;
         void write_binary(std::ostream& out) const override;
         void read_binary(std::istream& in) override;
@@ -81,25 +89,19 @@ namespace employee {
         EmployeeArray& operator=(const EmployeeArray&) = delete;
 
         void add(Employee* e);
+        void clear();
         std::int32_t total_salary() const;
         std::size_t size() const;
 
         friend std::ostream& operator<<(std::ostream& out, const EmployeeArray& array);
+        friend std::istream& operator>>(std::istream& in, EmployeeArray& array);
         friend std::ofstream& operator<<(std::ofstream& out, const EmployeeArray& array);
         friend std::ifstream& operator>>(std::ifstream& in, EmployeeArray& array);
+        
 
     private:
         std::vector<Employee*> _employees;
     };
-
-    std::ostream& operator<<(std::ostream& out, const Employee& employee);
-    std::istream& operator>>(std::istream& in, Employee& employee);
-    std::ofstream& operator<<(std::ofstream& out, const Employee& employee);
-    std::ifstream& operator>>(std::ifstream& in, Employee& employee);
-
-    std::ostream& operator<<(std::ostream& out, const EmployeeArray& array);
-    std::ofstream& operator<<(std::ofstream& out, const EmployeeArray& array);
-    std::ifstream& operator>>(std::ifstream& in, EmployeeArray& array);
 }
 
 #endif
