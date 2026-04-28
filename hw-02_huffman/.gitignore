@@ -1,0 +1,10 @@
+/obj
+/hw-02_huffman
+/hw-02_huffman.exe
+/hw-02_huffman_tests
+/hw-02_huffman_tests.exe
+
+/cmake-build*/
+/build/
+/_build/
+
