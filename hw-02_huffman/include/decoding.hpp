@@ -2,17 +2,20 @@
 #define HW_02_HUFFMAN_DECODING_HPP
 
 #include <iostream>
-#include <map>
 #include <vector>
-#include <unordered_map>
 #include <cstdint>
 #include <memory>
 #include "binary_io.hpp"
-#include "tree.hpp"
 
 namespace MyDecoder {
     class decoder {
     private:
+        struct decode_node {
+            std::unique_ptr<decode_node> left{};
+            std::unique_ptr<decode_node> right{};
+            char symbol{};
+            bool is_terminal{};
+        };
 
         std::ostream *to_{};
 
@@ -24,11 +27,9 @@ namespace MyDecoder {
 
         uint64_t header_text_length_{};
 
-        uint32_t max_code_length{};
-
         uint32_t symbols_count_{};
 
-        std::unordered_map<std::vector<bool>, char> decode_data_{};
+        std::unique_ptr<decode_node> decode_root_{};
 
     public:
 
@@ -51,6 +52,8 @@ namespace MyDecoder {
         void decode_header();
 
         void decode_symbols();
+
+        void add_symbol_code(char symbol, const std::vector<bool> &code);
 
         char decode_symbol();
 
